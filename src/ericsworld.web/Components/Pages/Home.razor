@@ -2,6 +2,7 @@
 @using ericsworld.web.Components.Shared
 @implements IDisposable
 @inject IJSRuntime JS
+@inject IAuthenticationModeProvider ModeProvider
 
 <PageTitle>Eric's World - Weekly Calendar</PageTitle>
 
@@ -42,6 +43,29 @@
                     <div class="text-xs uppercase opacity-75">UTC</div>
                     <div class="text-xl font-bold font-mono">@utcTime.ToString("HH:mm:ss")</div>
                 </div>
+
+                <!-- Auth Status (if UserDelegated mode) -->
+                @if (ModeProvider.GetCurrentMode() == AuthenticationMode.UserDelegated)
+                {
+                    <CascadingAuthenticationState>
+                        <AuthorizeView>
+                            <Authorized>
+                                <div class="text-center px-3 py-1 bg-green-500/20 rounded">
+                                    <div class="text-xs opacity-75">Authenticated</div>
+                                    <div class="text-xs font-bold">@context.User.Identity?.Name</div>
+                                </div>
+                            </Authorized>
+                            <NotAuthorized>
+                                @if (!ModeProvider.IsFallbackEnabled())
+                                {
+                                    <a href="/admin" class="px-3 py-1 bg-yellow-500/20 hover:bg-yellow-500/30 rounded transition-colors">
+                                        <div class="text-xs">⚠ Auth Required</div>
+                                    </a>
+                                }
+                            </NotAuthorized>
+                        </AuthorizeView>
+                    </CascadingAuthenticationState>
+                }
 
                 <!-- Controls -->
                 <div class="flex items-center gap-2">

@@ -33,16 +33,16 @@ namespace ericsworld.web.Services;
 /// </remarks>
 public class CalendarService : ICalendarService
 {
-    private readonly GraphAuthService _authService;
+    private readonly IGraphClientProvider _graphClientProvider;
     private readonly IConfiguration _configuration;
     private readonly ILogger<CalendarService> _logger;
 
     public CalendarService(
-        GraphAuthService authService,
+        IGraphClientProvider graphClientProvider,
         IConfiguration configuration,
         ILogger<CalendarService> logger)
     {
-        _authService = authService;
+        _graphClientProvider = graphClientProvider;
         _configuration = configuration;
         _logger = logger;
     }
@@ -91,7 +91,16 @@ public class CalendarService : ICalendarService
             _logger.LogInformation("Retrieving calendar events for user: {UserEmail}", userEmail);
 
             // Get authenticated Graph client
-            var graphClient = _authService.GetGraphClient();
+            GraphServiceClient graphClient;
+            try
+            {
+                graphClient = await _graphClientProvider.GetGraphClientAsync();
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogError(ex, "User not authenticated for calendar access");
+                throw new InvalidOperationException("User authentication required to access calendar", ex);
+            }
 
             // Format dates for Graph API query
             // Graph API expects ISO 8601 format with timezone: "yyyy-MM-ddTHH:mm:ss"

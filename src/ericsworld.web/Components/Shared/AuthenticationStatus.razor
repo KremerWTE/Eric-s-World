@@ -1,0 +1,33 @@
+@inject IAuthenticationModeProvider ModeProvider
+
+<div class="auth-status">
+    <AuthorizeView>
+        <Authorized>
+            <div class="text-xs">
+                <span class="font-semibold">@context.User.Identity?.Name</span>
+                <span class="text-gray-500">(@GetModeDisplay())</span>
+            </div>
+        </Authorized>
+        <NotAuthorized>
+            <div class="text-xs text-gray-500">
+                @GetModeDisplay()
+                @if (ModeProvider.GetCurrentMode() == AuthenticationMode.UserDelegated)
+                {
+                    <span class="text-yellow-600 ml-2">Not Authenticated</span>
+                }
+            </div>
+        </NotAuthorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    private string GetModeDisplay()
+    {
+        return ModeProvider.GetCurrentMode() switch
+        {
+            AuthenticationMode.UserDelegated => "User Auth",
+            AuthenticationMode.AppOnly => "App Auth",
+            _ => "Unknown"
+        };
+    }
+}
