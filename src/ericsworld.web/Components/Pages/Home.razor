@@ -1,0 +1,136 @@
+@page "/"
+@using ericsworld.web.Components.Shared
+@implements IDisposable
+@inject IJSRuntime JS
+
+<PageTitle>Eric's World - Weekly Calendar</PageTitle>
+
+<div id="calendarContainer" class="h-screen w-screen flex flex-col bg-gray-50 overflow-hidden">
+    <!-- Header Section (Top Bar) - Compact & Responsive -->
+    <header class="bg-gradient-to-r from-teal-800 to-slate-700 text-white shadow-lg px-4 py-2">
+        <div class="flex items-center justify-between gap-4">
+            <!-- Left: Title -->
+            <div class="flex-shrink-0">
+                <h1 class="text-xl font-bold" style="font-family: 'Inter', 'Roboto', system-ui, sans-serif;">
+                    Welcome to Eric's World
+                </h1>
+            </div>
+
+            <!-- Right: Compact Time Display -->
+            <div class="flex items-center gap-4 flex-wrap justify-end">
+                <!-- Current Date -->
+                <div class="text-center">
+                    <div class="text-xs uppercase opacity-75">Today</div>
+                    <div class="text-sm font-bold">@easternTime.ToString("ddd, MMM dd")</div>
+                </div>
+
+                <!-- Divider -->
+                <div class="h-10 w-px bg-white/30"></div>
+
+                <!-- Eastern Time -->
+                <div class="text-center">
+                    <div class="text-xs uppercase opacity-75">Eastern Time</div>
+                    <div class="text-2xl font-bold font-mono">@easternTime.ToString("h:mm:ss")</div>
+                    <div class="text-xs font-semibold">@easternTime.ToString("tt")</div>
+                </div>
+
+                <!-- Divider -->
+                <div class="h-10 w-px bg-white/30"></div>
+
+                <!-- UTC Time -->
+                <div class="text-center">
+                    <div class="text-xs uppercase opacity-75">UTC</div>
+                    <div class="text-xl font-bold font-mono">@utcTime.ToString("HH:mm:ss")</div>
+                </div>
+
+                <!-- Controls -->
+                <div class="flex items-center gap-2">
+                    <button @onclick="ToggleFullscreen" title="Fullscreen" class="p-2 bg-white/10 hover:bg-white/20 rounded">
+                        <span class="text-xl">@(isFullscreen ? "✕" : "⛶")</span>
+                    </button>
+                    <a href="/admin" title="Admin" class="p-2 bg-white/10 hover:bg-white/20 rounded">
+                        <span class="text-xl">⚙️</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Calendar Panel -->
+    <main class="flex-1 overflow-hidden w-full">
+        <WeeklyCalendarView />
+    </main>
+
+    <!-- Footer Bar -->
+    <footer class="bg-gradient-to-r from-teal-800 to-slate-700 text-white px-4 py-2 flex items-center justify-between gap-4">
+        <WeatherWidget />
+        <NewsTicker />
+        <div class="text-right flex-shrink-0">
+            <div class="text-xs uppercase opacity-75">Today</div>
+            <div class="text-sm font-bold">@easternTime.ToString("MMM dd, yyyy")</div>
+        </div>
+    </footer>
+</div>
+
+<style>
+    @@keyframes scroll {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(-50%); }
+    }
+    .animate-scroll {
+        animation: scroll 30s linear infinite;
+    }
+    @@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap');
+</style>
+
+@code {
+    private DateTime utcTime = DateTime.UtcNow;
+    private DateTime easternTime;
+    private System.Threading.Timer? clockTimer;
+    private bool isFullscreen = false;
+    private static readonly TimeZoneInfo EasternTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
+
+    protected override void OnInitialized()
+    {
+        UpdateTimes();
+        clockTimer = new System.Threading.Timer(async _ =>
+        {
+            UpdateTimes();
+            await InvokeAsync(StateHasChanged);
+        }, null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
+    }
+
+    private void UpdateTimes()
+    {
+        utcTime = DateTime.UtcNow;
+        easternTime = TimeZoneInfo.ConvertTimeFromUtc(utcTime, EasternTimeZone);
+    }
+
+    private async Task ToggleFullscreen()
+    {
+        try
+        {
+            if (!isFullscreen)
+            {
+                await JS.InvokeVoidAsync("enterFullscreen", "calendarContainer");
+                isFullscreen = true;
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("exitFullscreen");
+                isFullscreen = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Fullscreen error: {ex.Message}");
+            isFullscreen = !isFullscreen;
+        }
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        clockTimer?.Dispose();
+    }
+}

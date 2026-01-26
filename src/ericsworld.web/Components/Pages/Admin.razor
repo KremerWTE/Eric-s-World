@@ -1,0 +1,259 @@
+@page "/admin"
+@using System.Text.Json
+@inject IConfiguration Configuration
+@inject NavigationManager Navigation
+
+<PageTitle>Admin - Eric's World</PageTitle>
+
+<div class="min-h-screen bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-teal-800 to-slate-700 text-white rounded-t-xl p-6 flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold">Eric's World - Administration</h1>
+                <p class="text-sm opacity-90 mt-1">Configure calendar, weather, and news settings</p>
+            </div>
+            <a href="/" class="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">
+                ← Back to Dashboard
+            </a>
+        </div>
+
+        <!-- Admin Panels -->
+        <div class="bg-white rounded-b-xl shadow-lg p-8 space-y-8">
+
+            <!-- Azure AD / Calendar Configuration -->
+            <section class="border-b pb-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4 flex items-center">
+                    <span class="text-3xl mr-3">📅</span>
+                    Office 365 Calendar Configuration
+                </h2>
+
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                    <p class="text-sm text-blue-800">
+                        <strong>Note:</strong> These settings are stored in <code class="bg-blue-200 px-2 py-1 rounded">appsettings.json</code>.
+                        For security, edit the file directly rather than through this interface.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">Azure AD Tenant ID</label>
+                        <input type="text"
+                               value="@Configuration["AzureAd:TenantId"]"
+                               readonly
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 font-mono text-sm" />
+                        <p class="text-xs text-gray-500">Your Azure AD Directory (tenant) ID</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">Azure AD Client ID</label>
+                        <input type="text"
+                               value="@Configuration["AzureAd:ClientId"]"
+                               readonly
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 font-mono text-sm" />
+                        <p class="text-xs text-gray-500">Application (client) ID from Azure AD</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">Client Secret</label>
+                        <input type="password"
+                               value="@(string.IsNullOrEmpty(Configuration["AzureAd:ClientSecret"]) || Configuration["AzureAd:ClientSecret"] == "YOUR_CLIENT_SECRET" ? "" : "••••••••••••")"
+                               readonly
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 font-mono text-sm" />
+                        <p class="text-xs text-gray-500">Client secret (hidden for security)</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">Calendar User Email</label>
+                        <input type="email"
+                               value="@Configuration["Calendar:UserPrincipalName"]"
+                               readonly
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 text-sm" />
+                        <p class="text-xs text-gray-500">User whose calendar to display</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 bg-yellow-50 border-l-4 border-yellow-500 p-4">
+                    <p class="text-sm text-yellow-800">
+                        <strong>To update these settings:</strong>
+                    </p>
+                    <ol class="text-sm text-yellow-800 mt-2 ml-4 list-decimal space-y-1">
+                        <li>Edit <code class="bg-yellow-200 px-1 rounded">src/ericsworld.web/appsettings.json</code></li>
+                        <li>Update the values in the <code>AzureAd</code> and <code>Calendar</code> sections</li>
+                        <li>Restart the application</li>
+                    </ol>
+                    <p class="text-xs text-yellow-700 mt-3">
+                        See <a href="https://github.com/wtesolutions/Eric-s-World/blob/main/SETUP.md" class="underline font-semibold">SETUP.md</a> for Azure AD configuration instructions.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Weather Configuration -->
+            <section class="border-b pb-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4 flex items-center">
+                    <span class="text-3xl mr-3">🌤️</span>
+                    Weather Configuration
+                </h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">OpenWeatherMap API Key</label>
+                        <input type="password"
+                               value="@(string.IsNullOrEmpty(Configuration["Weather:OpenWeatherMapApiKey"]) || Configuration["Weather:OpenWeatherMapApiKey"] == "YOUR_OPENWEATHERMAP_API_KEY" ? "" : "••••••••••••")"
+                               readonly
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 font-mono text-sm" />
+                        <p class="text-xs text-gray-500">API key from openweathermap.org</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">City</label>
+                        <input type="text"
+                               value="@Configuration["Weather:City"]"
+                               readonly
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 text-sm" />
+                        <p class="text-xs text-gray-500">City name for weather data</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">State Code</label>
+                        <input type="text"
+                               value="@Configuration["Weather:StateCode"]"
+                               readonly
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 text-sm" />
+                        <p class="text-xs text-gray-500">US state code (e.g., NY, CA)</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">Country Code</label>
+                        <input type="text"
+                               value="@Configuration["Weather:CountryCode"]"
+                               readonly
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 text-sm" />
+                        <p class="text-xs text-gray-500">ISO country code (e.g., US, GB, CA)</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 bg-blue-50 border-l-4 border-blue-500 p-4">
+                    <p class="text-sm text-blue-800">
+                        <strong>Get your free API key:</strong> <a href="https://openweathermap.org/api" target="_blank" class="underline font-semibold">OpenWeatherMap.org</a> (1,000 calls/day free)
+                    </p>
+                    <p class="text-xs text-blue-700 mt-2">
+                        See <a href="https://github.com/wtesolutions/Eric-s-World/blob/main/API_SETUP.md" class="underline font-semibold">API_SETUP.md</a> for detailed setup instructions.
+                    </p>
+                </div>
+            </section>
+
+            <!-- News Configuration -->
+            <section class="border-b pb-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4 flex items-center">
+                    <span class="text-3xl mr-3">📰</span>
+                    News Configuration
+                </h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">NewsAPI Key</label>
+                        <input type="password"
+                               value="@(string.IsNullOrEmpty(Configuration["News:NewsApiKey"]) || Configuration["News:NewsApiKey"] == "YOUR_NEWSAPI_KEY" ? "" : "••••••••••••")"
+                               readonly
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 font-mono text-sm" />
+                        <p class="text-xs text-gray-500">API key from newsapi.org</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">Country</label>
+                        <input type="text"
+                               value="@Configuration["News:Country"]"
+                               readonly
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 text-sm" />
+                        <p class="text-xs text-gray-500">Country code for news (us, gb, ca, etc.)</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">Default Category</label>
+                        <input type="text"
+                               value="@(string.IsNullOrEmpty(Configuration["News:DefaultCategory"]) ? "All Categories" : Configuration["News:DefaultCategory"])"
+                               readonly
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 text-sm" />
+                        <p class="text-xs text-gray-500">business, technology, sports, etc.</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 bg-blue-50 border-l-4 border-blue-500 p-4">
+                    <p class="text-sm text-blue-800">
+                        <strong>Get your free API key:</strong> <a href="https://newsapi.org/" target="_blank" class="underline font-semibold">NewsAPI.org</a> (100 calls/day free)
+                    </p>
+                    <p class="text-xs text-blue-700 mt-2">
+                        See <a href="https://github.com/wtesolutions/Eric-s-World/blob/main/API_SETUP.md" class="underline font-semibold">API_SETUP.md</a> for detailed setup instructions.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Configuration File Location -->
+            <section>
+                <h2 class="text-2xl font-bold text-gray-900 mb-4 flex items-center">
+                    <span class="text-3xl mr-3">📝</span>
+                    Configuration File
+                </h2>
+
+                <div class="bg-gray-50 border border-gray-300 rounded-lg p-4">
+                    <p class="text-sm font-semibold text-gray-700 mb-2">File Location:</p>
+                    <code class="block bg-gray-800 text-green-400 p-3 rounded font-mono text-sm">
+                        src/ericsworld.web/appsettings.json
+                    </code>
+
+                    <div class="mt-4 space-y-3">
+                        <div>
+                            <p class="text-sm font-semibold text-gray-700">Quick Edit Command:</p>
+                            <code class="block bg-gray-800 text-green-400 p-2 rounded font-mono text-sm mt-1">
+                                notepad src\ericsworld.web\appsettings.json
+                            </code>
+                        </div>
+
+                        <div>
+                            <p class="text-sm font-semibold text-gray-700">After editing:</p>
+                            <ol class="text-sm text-gray-600 ml-4 mt-1 list-decimal space-y-1">
+                                <li>Save the file</li>
+                                <li>Restart the application (Ctrl+C then <code>dotnet run</code>)</li>
+                                <li>Refresh the dashboard</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Documentation Links -->
+            <section class="bg-gradient-to-r from-teal-50 to-blue-50 rounded-lg p-6">
+                <h3 class="text-lg font-bold text-gray-900 mb-3">📚 Documentation</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <a href="https://github.com/wtesolutions/Eric-s-World/blob/main/README.md"
+                       target="_blank"
+                       class="block p-4 bg-white rounded-lg shadow hover:shadow-md transition-shadow">
+                        <div class="text-2xl mb-2">📖</div>
+                        <div class="font-semibold text-gray-800">README</div>
+                        <div class="text-xs text-gray-600 mt-1">Project overview</div>
+                    </a>
+                    <a href="https://github.com/wtesolutions/Eric-s-World/blob/main/SETUP.md"
+                       target="_blank"
+                       class="block p-4 bg-white rounded-lg shadow hover:shadow-md transition-shadow">
+                        <div class="text-2xl mb-2">⚙️</div>
+                        <div class="font-semibold text-gray-800">Setup Guide</div>
+                        <div class="text-xs text-gray-600 mt-1">Azure AD configuration</div>
+                    </a>
+                    <a href="https://github.com/wtesolutions/Eric-s-World/blob/main/API_SETUP.md"
+                       target="_blank"
+                       class="block p-4 bg-white rounded-lg shadow hover:shadow-md transition-shadow">
+                        <div class="text-2xl mb-2">🔑</div>
+                        <div class="font-semibold text-gray-800">API Setup</div>
+                        <div class="text-xs text-gray-600 mt-1">Weather & news APIs</div>
+                    </a>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</div>
+
+@code {
+    // No code needed - this is a read-only configuration viewer
+}

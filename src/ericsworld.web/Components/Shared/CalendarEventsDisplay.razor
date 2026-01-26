@@ -1,0 +1,296 @@
+@*
+    Calendar Events Display Component
+    Shows upcoming events from Microsoft 365 calendar
+    Features: Time window selection, auto-refresh, error handling
+*@
+
+@using ericsworld.web.Models
+@using ericsworld.web.Services
+@inject ICalendarService CalendarService
+@inject ILogger<CalendarEventsDisplay> Logger
+@implements IDisposable
+
+<div class="calendar-container p-8 bg-white rounded-2xl shadow-2xl">
+    <!-- Header with title and time window selector -->
+    <div class="flex justify-between items-center mb-6 border-b pb-4">
+        <h2 class="text-3xl font-bold text-gray-800">📅 Upcoming Events</h2>
+
+        <div class="flex items-center space-x-4">
+            <!-- Time Window Selector -->
+            <select @bind="selectedTimeWindow"
+                    @bind:after="OnTimeWindowChanged"
+                    class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                <option value="@TimeWindow.Today">Today</option>
+                <option value="@TimeWindow.Next24Hours">Next 24 Hours</option>
+                <option value="@TimeWindow.Next7Days">Next 7 Days</option>
+                <option value="@TimeWindow.ThisWeek">This Week</option>
+            </select>
+
+            <!-- Show UTC times toggle -->
+            <label class="flex items-center space-x-2 cursor-pointer">
+                <input type="checkbox" @bind="showUtcTimes" class="rounded text-blue-600 focus:ring-blue-500" />
+                <span class="text-sm text-gray-600">Show UTC</span>
+            </label>
+
+            <!-- Refresh button -->
+            <button @onclick="RefreshEventsAsync"
+                    disabled="@isLoading"
+                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                @if (isLoading)
+                {
+                    <span>🔄 Loading...</span>
+                }
+                else
+                {
+                    <span>🔄 Refresh</span>
+                }
+            </button>
+        </div>
+    </div>
+
+    <!-- Error message display -->
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div class="flex items-start">
+                <span class="text-red-600 text-xl mr-3">⚠️</span>
+                <div>
+                    <h3 class="text-red-800 font-semibold mb-1">Error Loading Calendar</h3>
+                    <p class="text-red-700 text-sm">@errorMessage</p>
+                    <p class="text-red-600 text-xs mt-2">Please check your Azure AD configuration and ensure the app has Calendars.Read permission.</p>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Loading state -->
+    @if (isLoading && events.Count == 0)
+    {
+        <div class="flex items-center justify-center py-16">
+            <div class="text-center">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+                <p class="text-gray-600">Loading calendar events...</p>
+            </div>
+        </div>
+    }
+    <!-- Events list -->
+    else if (events.Count > 0)
+    {
+        <div class="space-y-4">
+            @foreach (var evt in events)
+            {
+                <div class="event-card p-5 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100 hover:shadow-lg transition-shadow">
+                    <div class="flex items-start justify-between">
+                        <!-- Event details -->
+                        <div class="flex-1">
+                            <!-- Event title -->
+                            <h3 class="text-xl font-semibold text-gray-900 mb-2">@evt.Title</h3>
+
+                            <!-- Event time -->
+                            <div class="flex items-center space-x-2 text-gray-700 mb-2">
+                                <span class="text-lg">🕐</span>
+                                @if (evt.IsAllDay)
+                                {
+                                    <span class="font-medium">All Day Event</span>
+                                }
+                                else
+                                {
+                                    <span class="font-medium">
+                                        @evt.StartTime.ToString("ddd, MMM dd") at @evt.StartTime.ToString("h:mm tt")
+                                        - @evt.EndTime.ToString("h:mm tt")
+                                    </span>
+                                }
+                            </div>
+
+                            <!-- UTC times (if enabled) -->
+                            @if (showUtcTimes && !evt.IsAllDay)
+                            {
+                                <div class="flex items-center space-x-2 text-gray-600 text-sm mb-2">
+                                    <span>🌐</span>
+                                    <span>
+                                        UTC: @evt.StartTimeUtc.ToString("HH:mm") - @evt.EndTimeUtc.ToString("HH:mm")
+                                    </span>
+                                </div>
+                            }
+
+                            <!-- Location -->
+                            @if (!string.IsNullOrEmpty(evt.Location))
+                            {
+                                <div class="flex items-center space-x-2 text-gray-700 mb-2">
+                                    <span class="text-lg">📍</span>
+                                    <span>@evt.Location</span>
+                                </div>
+                            }
+
+                            <!-- Organizer -->
+                            @if (!string.IsNullOrEmpty(evt.Organizer))
+                            {
+                                <div class="flex items-center space-x-2 text-gray-600 text-sm">
+                                    <span>👤</span>
+                                    <span>@evt.Organizer</span>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Time until event (for upcoming events) -->
+                        @if (evt.StartTime > DateTime.Now)
+                        {
+                            <div class="ml-4 text-right">
+                                <div class="px-3 py-1 bg-blue-600 text-white rounded-full text-sm font-medium">
+                                    @GetTimeUntilEvent(evt.StartTime)
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Event count footer -->
+        <div class="mt-6 pt-4 border-t text-center text-gray-600">
+            <p>Showing <span class="font-semibold text-gray-800">@events.Count</span> event@(events.Count != 1 ? "s" : "")</p>
+            <p class="text-sm text-gray-500 mt-1">Last updated: @lastRefreshTime.ToString("h:mm:ss tt")</p>
+        </div>
+    }
+    <!-- No events message -->
+    else
+    {
+        <div class="flex flex-col items-center justify-center py-16 text-gray-500">
+            <span class="text-6xl mb-4">📭</span>
+            <p class="text-xl font-medium mb-2">No events found</p>
+            <p class="text-sm">You have no scheduled events for @selectedTimeWindow.ToString().ToLower()</p>
+        </div>
+    }
+</div>
+
+@code {
+    // Component state
+    private List<CalendarEvent> events = new();
+    private TimeWindow selectedTimeWindow = TimeWindow.Today;
+    private bool showUtcTimes = false;
+    private bool isLoading = false;
+    private string? errorMessage;
+    private DateTime lastRefreshTime = DateTime.Now;
+
+    // Auto-refresh timer
+    private System.Threading.Timer? refreshTimer;
+
+    /// <summary>
+    /// Component initialization
+    /// Loads initial calendar events and sets up auto-refresh
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEventsAsync();
+
+        // Set up auto-refresh timer (every 5 minutes by default)
+        var refreshInterval = TimeSpan.FromMinutes(5);
+        refreshTimer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(async () =>
+            {
+                Logger.LogDebug("Auto-refreshing calendar events");
+                await LoadEventsAsync();
+            });
+        }, null, refreshInterval, refreshInterval);
+    }
+
+    /// <summary>
+    /// Loads calendar events from Microsoft Graph API
+    /// Handles errors gracefully and updates UI state
+    /// </summary>
+    private async Task LoadEventsAsync()
+    {
+        try
+        {
+            isLoading = true;
+            errorMessage = null;
+            StateHasChanged();
+
+            Logger.LogInformation("Loading calendar events for time window: {TimeWindow}", selectedTimeWindow);
+
+            // Call calendar service to fetch events
+            events = await CalendarService.GetEventsAsync(selectedTimeWindow);
+
+            lastRefreshTime = DateTime.Now;
+
+            Logger.LogInformation("Successfully loaded {EventCount} calendar events", events.Count);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Configuration or authentication error
+            Logger.LogError(ex, "Configuration error loading calendar events");
+            errorMessage = $"Configuration error: {ex.Message}";
+            events = new List<CalendarEvent>();
+        }
+        catch (Exception ex)
+        {
+            // Unexpected error
+            Logger.LogError(ex, "Unexpected error loading calendar events");
+            errorMessage = "An unexpected error occurred while loading calendar events. Please try again later.";
+            events = new List<CalendarEvent>();
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Handles time window selection changes
+    /// Reloads events for the new time window
+    /// </summary>
+    private async Task OnTimeWindowChanged()
+    {
+        Logger.LogInformation("Time window changed to: {TimeWindow}", selectedTimeWindow);
+        await LoadEventsAsync();
+    }
+
+    /// <summary>
+    /// Manual refresh button handler
+    /// </summary>
+    private async Task RefreshEventsAsync()
+    {
+        Logger.LogInformation("Manual refresh triggered");
+        await LoadEventsAsync();
+    }
+
+    /// <summary>
+    /// Calculates human-readable time until event starts
+    /// </summary>
+    /// <param name="eventTime">Event start time</param>
+    /// <returns>Formatted string like "In 2 hours" or "In 3 days"</returns>
+    private string GetTimeUntilEvent(DateTime eventTime)
+    {
+        var timeSpan = eventTime - DateTime.Now;
+
+        if (timeSpan.TotalDays >= 1)
+        {
+            var days = (int)timeSpan.TotalDays;
+            return $"In {days} day{(days != 1 ? "s" : "")}";
+        }
+        else if (timeSpan.TotalHours >= 1)
+        {
+            var hours = (int)timeSpan.TotalHours;
+            return $"In {hours} hour{(hours != 1 ? "s" : "")}";
+        }
+        else if (timeSpan.TotalMinutes >= 1)
+        {
+            var minutes = (int)timeSpan.TotalMinutes;
+            return $"In {minutes} min";
+        }
+        else
+        {
+            return "Starting soon";
+        }
+    }
+
+    /// <summary>
+    /// Cleanup when component is disposed
+    /// </summary>
+    public void Dispose()
+    {
+        refreshTimer?.Dispose();
+    }
+}

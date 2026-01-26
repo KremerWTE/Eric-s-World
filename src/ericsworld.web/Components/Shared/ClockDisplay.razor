@@ -1,0 +1,77 @@
+@*
+    Clock Display Component
+    Displays real-time local and UTC time, updating every second
+    Optimized for dashboard/wall display with large, clear typography
+*@
+
+@implements IDisposable
+
+<div class="clock-container p-8 bg-gradient-to-br from-blue-900 to-blue-700 rounded-2xl shadow-2xl">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- Local Time Display -->
+        <div class="time-section bg-white/10 backdrop-blur-sm rounded-xl p-6 text-center">
+            <h2 class="text-2xl font-semibold text-blue-200 mb-4">Local Time</h2>
+            <div class="time-display text-6xl font-bold text-white mb-2 font-mono">
+                @currentTime.ToString("HH:mm:ss")
+            </div>
+            <div class="date-display text-2xl text-blue-100 mb-1">
+                @currentTime.ToString("dddd, MMMM dd, yyyy")
+            </div>
+            <div class="timezone-display text-xl text-blue-300">
+                @TimeZoneInfo.Local.DisplayName
+            </div>
+        </div>
+
+        <!-- UTC Time Display -->
+        <div class="time-section bg-white/10 backdrop-blur-sm rounded-xl p-6 text-center">
+            <h2 class="text-2xl font-semibold text-blue-200 mb-4">UTC Time</h2>
+            <div class="time-display text-6xl font-bold text-white mb-2 font-mono">
+                @utcTime.ToString("HH:mm:ss")
+            </div>
+            <div class="date-display text-2xl text-blue-100 mb-1">
+                @utcTime.ToString("dddd, MMMM dd, yyyy")
+            </div>
+            <div class="timezone-display text-xl text-blue-300">
+                Coordinated Universal Time (UTC)
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    // Current times - updated every second
+    private DateTime currentTime = DateTime.Now;
+    private DateTime utcTime = DateTime.UtcNow;
+
+    // Timer for automatic updates
+    private System.Threading.Timer? timer;
+
+    /// <summary>
+    /// Component initialization
+    /// Sets up a timer that fires every second to update the displayed times
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        // Create timer that fires every 1000ms (1 second)
+        // Using Threading.Timer for better performance in Blazor Server
+        timer = new System.Threading.Timer(async _ =>
+        {
+            // Update both times
+            currentTime = DateTime.Now;
+            utcTime = DateTime.UtcNow;
+
+            // Notify Blazor to re-render the component
+            // InvokeAsync ensures we're on the correct synchronization context
+            await InvokeAsync(StateHasChanged);
+        }, null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
+    }
+
+    /// <summary>
+    /// Cleanup when component is disposed
+    /// Ensures the timer is properly disposed to prevent memory leaks
+    /// </summary>
+    public void Dispose()
+    {
+        timer?.Dispose();
+    }
+}

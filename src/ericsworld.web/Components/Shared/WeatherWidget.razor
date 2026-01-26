@@ -1,0 +1,106 @@
+@*
+    Weather Widget Component
+    Displays current weather from OpenWeatherMap API
+*@
+
+@using ericsworld.web.Models
+@using ericsworld.web.Services
+@inject IWeatherService WeatherService
+@inject ILogger<WeatherWidget> Logger
+@implements IDisposable
+
+<div class="weather-widget flex items-center space-x-4 min-w-[250px]">
+    @if (weatherData != null)
+    {
+        <!-- Weather Icon/Emoji -->
+        <span class="text-4xl">@weatherData.Emoji</span>
+
+        <!-- Weather Details -->
+        <div>
+            <div class="text-xs font-semibold uppercase tracking-wider opacity-75">Weather</div>
+            <div class="text-lg font-bold">@((int)weatherData.Temperature)°F - @weatherData.Condition</div>
+            <div class="text-sm opacity-90">@weatherData.Location</div>
+        </div>
+    }
+    else if (isLoading)
+    {
+        <!-- Loading State -->
+        <span class="text-4xl">🌐</span>
+        <div>
+            <div class="text-xs font-semibold uppercase tracking-wider opacity-75">Weather</div>
+            <div class="text-sm font-bold">Loading...</div>
+        </div>
+    }
+    else
+    {
+        <!-- Error State -->
+        <span class="text-4xl">⚠️</span>
+        <div>
+            <div class="text-xs font-semibold uppercase tracking-wider opacity-75">Weather</div>
+            <div class="text-sm font-bold">Unavailable</div>
+            <div class="text-xs opacity-75">Check configuration</div>
+        </div>
+    }
+</div>
+
+@code {
+    private WeatherData? weatherData;
+    private bool isLoading = true;
+    private System.Threading.Timer? refreshTimer;
+
+    /// <summary>
+    /// Component initialization - fetch weather
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        await FetchWeatherAsync();
+
+        // Refresh every 10 minutes (API updates every 10 min)
+        refreshTimer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(async () =>
+            {
+                Logger.LogDebug("Auto-refreshing weather data");
+                await FetchWeatherAsync();
+            });
+        }, null, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(10));
+    }
+
+    /// <summary>
+    /// Fetches current weather data
+    /// </summary>
+    private async Task FetchWeatherAsync()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            Logger.LogInformation("Fetching weather data");
+            weatherData = await WeatherService.GetCurrentWeatherAsync();
+
+            if (weatherData == null)
+            {
+                Logger.LogWarning("Weather service returned null");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error fetching weather data");
+            weatherData = null;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Cleanup
+    /// </summary>
+    public void Dispose()
+    {
+        refreshTimer?.Dispose();
+    }
+}

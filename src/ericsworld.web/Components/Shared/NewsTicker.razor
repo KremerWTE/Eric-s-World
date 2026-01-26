@@ -1,0 +1,106 @@
+@*
+    News Ticker Component
+    Scrolling news headlines from NewsAPI
+*@
+
+@using ericsworld.web.Models
+@using ericsworld.web.Services
+@inject INewsService NewsService
+@inject ILogger<NewsTicker> Logger
+@implements IDisposable
+
+<div class="news-ticker flex-1 mx-8 overflow-hidden">
+    <div class="text-xs font-semibold uppercase tracking-wider opacity-75 mb-1">Latest News</div>
+    <div class="text-sm font-medium whitespace-nowrap overflow-hidden">
+        @if (headlines.Any())
+        {
+            <div class="inline-block animate-scroll">
+                @foreach (var article in headlines)
+                {
+                    <span>@article.Title</span>
+                    <span class="mx-3">•</span>
+                }
+                @* Duplicate for seamless loop *@
+                @foreach (var article in headlines)
+                {
+                    <span>@article.Title</span>
+                    <span class="mx-3">•</span>
+                }
+            </div>
+        }
+        else if (isLoading)
+        {
+            <span>Loading news headlines...</span>
+        }
+        else
+        {
+            <span>News service unavailable</span>
+        }
+    </div>
+</div>
+
+@code {
+    private List<NewsArticle> headlines = new();
+    private bool isLoading = true;
+    private System.Threading.Timer? refreshTimer;
+
+    /// <summary>
+    /// Component initialization - fetch news
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        await FetchNewsAsync();
+
+        // Refresh every 15 minutes
+        refreshTimer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(async () =>
+            {
+                Logger.LogDebug("Auto-refreshing news headlines");
+                await FetchNewsAsync();
+            });
+        }, null, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(15));
+    }
+
+    /// <summary>
+    /// Fetches latest news headlines
+    /// </summary>
+    private async Task FetchNewsAsync()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            Logger.LogInformation("Fetching news headlines");
+            headlines = await NewsService.GetTopHeadlinesAsync(count: 8);
+
+            if (!headlines.Any())
+            {
+                Logger.LogWarning("News service returned no articles");
+            }
+            else
+            {
+                Logger.LogInformation("Fetched {Count} news headlines", headlines.Count);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error fetching news headlines");
+            headlines = new List<NewsArticle>();
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Cleanup
+    /// </summary>
+    public void Dispose()
+    {
+        refreshTimer?.Dispose();
+    }
+}
