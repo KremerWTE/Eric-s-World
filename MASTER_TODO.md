@@ -126,6 +126,7 @@
 | Core Application Built | ✅ Complete | 2026-01-26 | All components functional |
 | UI Optimization | ✅ Complete | 2026-01-26 | Fits on screen, clean layout |
 | Documentation Complete | ✅ Complete | 2026-01-26 | 6 docs created |
+| Repo Structure Reorganized | ✅ Complete | 2026-02-27 | Folders, directives, docs moved |
 | API Keys Configured | ⏳ Pending | - | User action required |
 | Live Data Testing | ⏳ Pending | - | Blocked by API keys |
 | Production Deployment | ⏳ Pending | - | Phase 4 |
@@ -194,17 +195,18 @@
 
 ## 📚 Documentation Status
 
-| Document | Status | Last Updated |
-|----------|--------|--------------|
-| README.md | ✅ Complete | 2026-01-26 |
-| SETUP.md | ✅ Complete | 2026-01-26 |
-| API_SETUP.md | ✅ Complete | 2026-01-26 |
-| DASHBOARD_GUIDE.md | ✅ Complete | 2026-01-26 |
-| DESIGN_SPECIFICATIONS.md | ✅ Complete | 2026-01-26 |
-| QUICKSTART.md | ✅ Complete | 2026-01-26 |
-| TODO.md | ✅ Complete | 2026-01-26 |
-| MASTER_TODO.md | ✅ Complete | 2026-01-26 |
-| SESSION_NOTES.md | ⏳ In Progress | 2026-01-26 |
+| Document | Location | Status | Last Updated |
+|----------|----------|--------|--------------|
+| README.md | `/README.md` | ✅ Complete | 2026-01-26 |
+| MASTER_TODO.md | `/MASTER_TODO.md` | ✅ Complete | 2026-02-27 |
+| NEXT_STEPS.md | `/NEXT_STEPS.md` | ✅ Complete | 2026-02-27 |
+| SETUP.md | `docs/setup/SETUP.md` | ✅ Complete | 2026-01-26 |
+| API_SETUP.md | `docs/setup/API_SETUP.md` | ✅ Complete | 2026-01-26 |
+| QUICKSTART.md | `docs/setup/QUICKSTART.md` | ✅ Complete | 2026-01-26 |
+| DASHBOARD_GUIDE.md | `docs/guides/DASHBOARD_GUIDE.md` | ✅ Complete | 2026-01-26 |
+| DESIGN_SPECIFICATIONS.md | `docs/reference/DESIGN_SPECIFICATIONS.md` | ✅ Complete | 2026-01-26 |
+| TODO.md | `docs/reference/TODO.md` | ✅ Complete | 2026-01-26 |
+| Session Notes (Jan 26) | `sessions/recent/2026-01-26_initial-setup.md` | ✅ Complete | 2026-01-26 |
 
 ---
 
@@ -240,5 +242,5 @@
 
 ---
 
-**Last Updated:** 2026-01-26
-**Next Review:** 2026-02-03
+**Last Updated:** 2026-02-27
+**Next Review:** 2026-03-06

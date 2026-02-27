@@ -1,0 +1,24 @@
+# docs/.gitignore
+# Exclude auto-generated or temporary documentation files
+
+# OS temp files
+.DS_Store
+Thumbs.db
+
+# Microsoft Office temp files
+~$*
+*.tmp
+*.bak
+
+# Generated docs (e.g., from docfx, swagger)
+_site/
+_book/
+api/
+
+# Large binary assets (store elsewhere)
+*.exe
+*.zip
+*.tar.gz
+
+# Dashboard screenshots (keep originals, ignore auto-exports)
+# dashboard-preview-*.png
